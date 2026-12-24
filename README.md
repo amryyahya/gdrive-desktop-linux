@@ -21,19 +21,33 @@ Not made or endorsed by Google.
 
 ## Install
 
+Download `gdrive-desktop-linux-x86_64.tar.gz` from the
+[latest release](https://github.com/amryyahya/gdrive-desktop-linux/releases/latest), then:
+
+    sudo dnf install rclone fuse3      # Fedora; for Debian and Ubuntu see below
+    tar -xzf gdrive-desktop-linux-x86_64.tar.gz
+    cd gdrive-desktop-linux-x86_64
+    ./install.sh                       # for the current user only; no root
+
+Then start **GDrive Desktop** from the app menu. `./install.sh --uninstall` removes it again and keeps your
+files and settings.
+
+It needs a 64-bit Intel or AMD PC, a system from 2022 or later (glibc 2.35+), and rclone 1.66 or newer.
+
+**Debian and Ubuntu** come with an rclone that is too old. Install fuse3 with `sudo apt install fuse3`, and
+rclone with the `.deb` file from [rclone.org](https://rclone.org/downloads/).
+
+### Build it yourself
+
+With a recent stable Rust and a C compiler as well:
+
     git clone https://github.com/amryyahya/gdrive-desktop-linux
     cd gdrive-desktop-linux/rust
-    ./install.sh              # builds, then installs for the current user only; no root
-    ./install.sh --uninstall
-
-Then start **GDrive Desktop** from the app menu.
-
-Building needs a recent stable Rust and a C compiler; running needs rclone 1.66+ and fuse3:
-
-    sudo dnf install git cargo gcc rclone fuse3    # Fedora
-    sudo apt install git cargo gcc rclone fuse3    # Debian, Ubuntu
+    ./install.sh
 
 Developed and tested on Fedora with KDE Plasma. GNOME needs an extension to show tray icons.
+This is an early version: keep another copy of important files, and please
+[report problems](https://github.com/amryyahya/gdrive-desktop-linux/issues/new/choose).
 
 ## Google sign-in
 

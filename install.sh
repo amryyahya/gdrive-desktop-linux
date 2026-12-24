@@ -30,6 +30,12 @@ if [ -n "$missing" ]; then
     exit 1
 fi
 
+have=$(rclone version | sed -n '1s/^rclone v\([0-9]*\.[0-9]*\).*/\1/p')
+if [ -n "$have" ] && [ "$(printf '1.66\n%s\n' "$have" | sort -V | head -n 1)" != 1.66 ]; then
+    echo "rclone $have is too old; 1.66 or newer is needed. Get it from https://rclone.org/downloads/" >&2
+    exit 1
+fi
+
 mkdir -p "$app" "$(dirname "$launcher")" "$(dirname "$desktop")" "$(dirname "$icon")" "$(dirname "$menu")"
 rm -rf "$app/gdrive_desktop"
 cp -R "$here/gdrive_desktop" "$app/"

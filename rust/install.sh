@@ -35,6 +35,12 @@ if [ -n "$missing" ]; then
     exit 1
 fi
 
+have=$(rclone version | sed -n '1s/^rclone v\([0-9]*\.[0-9]*\).*/\1/p')
+if [ -n "$have" ] && [ "$(printf '1.66\n%s\n' "$have" | sort -V | head -n 1)" != 1.66 ]; then
+    echo "rclone $have is too old; 1.66 or newer is needed. Get it from https://rclone.org/downloads/" >&2
+    exit 1
+fi
+
 cd "$here"
 if [ ! -x "$program" ]; then
     cargo build --release --locked
