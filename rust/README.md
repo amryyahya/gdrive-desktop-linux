@@ -1,10 +1,10 @@
 # GDrive Desktop (Rust)
 
-The Rust version of GDrive Desktop: one self-contained program, with the same features and the same
-settings as the Python version. See `../README.md` for what the app does, how Google sign-in works and
-how synced folders protect your files.
+The main version of GDrive Desktop: one self-contained program. See [`../README.md`](../README.md) for what the
+app does, how Google sign-in works and how synced folders protect your files. This page covers the code.
 
-Only one of the two versions can run at a time; switching between them needs no migration.
+It shares its settings with the older Python version; only one of the two can run at a time, and switching
+between them needs no migration.
 
 ## Install
 
