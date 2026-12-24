@@ -1,0 +1,45 @@
+[package]
+name = "gdrive-desktop"
+version = "0.2.0"
+edition = "2021"
+description = "Unofficial Google Drive client for Linux, built on rclone"
+license = "GPL-3.0-or-later"
+
+[profile.dev]
+debug = "line-tables-only" # faster builds, still useful backtraces
+
+[profile.release]
+lto = "thin"
+strip = true
+
+[dependencies]
+anyhow = "1.0.105"
+arboard = { version = "3.7.0", features = ["wayland-data-control"] }
+ksni = { version = "0.3.9", features = ["blocking"] }
+libc = "0.2.192"
+log = "0.4.35"
+notify = "9.0.1"
+notify-rust = "4.19.1"
+resvg = { version = "0.51.0", default-features = false }
+rfd = "0.18.0"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+signal-hook = "0.4.6"
+simplelog = "0.12.2"
+slint = { version = "1.19.1", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-femtovg", "renderer-software"] }
+
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "webp"] }
+png = "0.18.1"
+md-5 = "0.11.0"
+ureq = "3.6.0"
+zbus = "5"
+
+# Not used directly: loads fontconfig at run time, so building needs no -devel packages.
+fontique = { version = "0.12", default-features = false, features = ["fontconfig-dlopen"] }
+
+[build-dependencies]
+slint-build = "1.19.1"
+
+[dev-dependencies]
+tempfile = "3.27.0"
+

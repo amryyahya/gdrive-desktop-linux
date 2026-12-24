@@ -1,0 +1,543 @@
+import { Button, CheckBox, ComboBox, LineEdit, ListView, Palette, ProgressIndicator, ScrollView, SpinBox } from "std-widgets.slint";
+
+export enum Tone { grey, blue, green, amber, red }
+
+export struct FolderRow {
+    id: string,
+    title: string,
+    detail: string,
+    tone: Tone,
+    // Labels of the buttons for a decision; empty = no button
+    keep-label: string,
+    delete-label: string,
+}
+
+component Dim inherits Text {
+    wrap: word-wrap;
+    color: Palette.foreground;
+    opacity: 0.7;
+}
+
+component Heading inherits Text {
+    font-size: 22px;
+    vertical-stretch: 0;
+    font-weight: 700;
+    color: Palette.foreground;
+}
+
+component Bold inherits Text {
+    font-weight: 700;
+    color: Palette.foreground;
+}
+
+component Dot inherits Rectangle {
+    in property <Tone> tone;
+    width: 12px;
+    height: 12px;
+    border-radius: 6px;
+    background: tone == Tone.green ? #2e9e5b : tone == Tone.blue ? #2f7de1
+        : tone == Tone.amber ? #d98a00 : tone == Tone.red ? #d64545 : #8a8f98;
+}
+
+component Card inherits Rectangle {
+    background: Palette.alternate-background;
+    border-width: 1px;
+    border-color: #80808048;
+    border-radius: 10px;
+    vertical-stretch: 0;
+    VerticalLayout {
+        padding: 16px;
+        spacing: 10px;
+        @children
+    }
+}
+
+component NavItem inherits Rectangle {
+    in property <string> text;
+    in property <bool> current;
+    callback clicked;
+    height: 38px;
+    border-radius: 7px;
+    background: current ? Palette.accent-background : touch.has-hover ? Palette.control-background : transparent;
+    accessible-role: tab;
+    accessible-label: text;
+    accessible-action-default => { root.clicked(); }
+    HorizontalLayout {
+        padding-left: 12px;
+        Text {
+            text: root.text;
+            vertical-alignment: center;
+            color: root.current ? Palette.accent-foreground : Palette.foreground;
+        }
+    }
+    touch := TouchArea { clicked => { root.clicked(); } }
+}
+
+component FormRow inherits HorizontalLayout {
+    in property <string> label;
+    spacing: 12px;
+    Text {
+        text: root.label;
+        width: 190px;
+        vertical-alignment: center;
+        color: Palette.foreground;
+    }
+    @children
+}
+
+component Modal inherits Rectangle {
+    in property <length> dialog-width: 460px;
+    background: #00000080;
+    TouchArea { } // keep clicks away from the page below
+    Rectangle {
+        width: min(root.dialog-width, root.width - 40px);
+        height: min(layout.preferred-height, root.height - 40px);
+        background: Palette.background;
+        border-radius: 12px;
+        border-width: 1px;
+        border-color: Palette.border;
+        layout := VerticalLayout {
+            padding: 20px;
+            spacing: 12px;
+            @children
+        }
+    }
+}
+
+export component AppWindow inherits Window {
+    title: "GDrive Desktop";
+    icon: @image-url("../data/app.svg");
+    preferred-width: 880px;
+    preferred-height: 660px;
+    min-width: 640px;
+    min-height: 460px;
+    background: Palette.background;
+
+    in-out property <bool> signed-in: false;
+    in-out property <int> page: 0;
+
+    // Sign-in
+    in property <[string]> accounts;
+    in-out property <int> account-index: 0;
+    in property <string> account-note;
+    in-out property <string> new-name: "google-drive";
+    in-out property <string> client-id;
+    in-out property <string> client-secret;
+    in property <bool> signing-in;
+    in property <string> sign-in-status;
+    in property <bool> sign-in-link;
+    callback account-selected();
+    callback use-account();
+    callback sign-in();
+    callback cancel-sign-in();
+    callback open-sign-in-link();
+    callback open-client-help();
+
+    // Home
+    in property <Tone> tone;
+    in property <string> status-title;
+    in property <string> status-detail;
+    in property <bool> mounted;
+    in property <bool> can-retry;
+    in property <float> storage-fraction: -1;
+    in property <string> storage-text: "Not available yet";
+    in property <string> transfers-text: "Nothing is being transferred";
+    callback open-folder();
+    callback open-web();
+    callback retry();
+
+    // Synced folders
+    in property <[FolderRow]> folders;
+    in property <bool> sync-paused;
+    callback add-folder();
+    callback sync-now();
+    callback toggle-pause();
+    callback remove-folder(string);
+    callback folder-keep(string);
+    callback folder-delete(string);
+
+    // Add-folder dialog
+    in-out property <bool> adding;
+    in property <string> add-local;
+    /// "My Drive", then the computers
+    in property <[string]> add-places: ["My Drive"];
+    in-out property <int> add-place;
+    in property <string> add-remote;
+    in property <[string]> add-children;
+    in property <bool> add-loading;
+    in property <string> add-problem;
+    in-out property <string> add-new-name;
+    callback add-browse();
+    callback add-enter(string);
+    callback add-up();
+    callback add-place-changed();
+    callback add-changed();
+    callback add-confirm();
+
+    // Activity
+    in property <[string]> activity;
+
+    // Settings
+    in property <string> account-label;
+    in-out property <string> mountpoint;
+    in-out property <int> cache-gb;
+    in-out property <bool> show-shared;
+    in-out property <bool> show-drives;
+    in-out property <bool> thumbnails;
+    in-out property <bool> mount-dirty;
+    in-out property <int> up-limit;
+    in-out property <int> down-limit;
+    in-out property <int> interval;
+    in-out property <bool> autostart;
+    in-out property <bool> notifications;
+    in property <[string]> computers;
+    in-out property <string> computer-name;
+    in-out property <string> computer-link;
+    in property <string> computer-status;
+    in property <bool> computer-busy;
+    callback add-computer();
+    callback remove-computer(string);
+    callback sign-in-again();
+    callback disconnect-account();
+    callback choose-mountpoint();
+    callback apply-mount();
+    callback limits-changed();
+    callback interval-changed();
+    callback autostart-changed();
+    callback notifications-changed();
+
+    // Question
+    in-out property <bool> asking;
+    in property <string> ask-title;
+    in property <string> ask-text;
+    in property <string> ask-yes;
+    callback ask-answer(bool);
+
+    if !root.signed-in: ScrollView {
+        VerticalLayout {
+            alignment: start;
+            padding: 24px;
+            HorizontalLayout {
+                alignment: center;
+                VerticalLayout {
+                    width: min(560px, root.width - 60px);
+                    spacing: 14px;
+                    HorizontalLayout {
+                        alignment: center;
+                        Image { source: @image-url("../data/app.svg"); width: 64px; height: 64px; }
+                    }
+                    Heading { text: "Welcome to GDrive Desktop"; horizontal-alignment: center; }
+                    Dim {
+                        text: "Your Google Drive as a folder on this computer. Unofficial; not made by Google.";
+                        horizontal-alignment: center;
+                    }
+                    if root.accounts.length > 0: Card {
+                        Bold { text: "Use an account already set up in rclone"; }
+                        HorizontalLayout {
+                            spacing: 10px;
+                            ComboBox {
+                                horizontal-stretch: 1;
+                                model: root.accounts;
+                                current-index <=> root.account-index;
+                                enabled: !root.signing-in;
+                                selected => { root.account-selected(); }
+                            }
+                            Button {
+                                text: "Use this account";
+                                enabled: !root.signing-in;
+                                clicked => { root.use-account(); }
+                            }
+                        }
+                        if root.account-note != "": Dim { text: root.account-note; }
+                    }
+                    Card {
+                        Bold { text: "Sign in with Google"; }
+                        Dim { text: "Use your own free Google OAuth client. rclone's shared one is being retired by its maintainers during 2026, so leaving these fields empty may not work."; }
+                        FormRow {
+                            label: "Account name";
+                            LineEdit { text <=> root.new-name; enabled: !root.signing-in; }
+                        }
+                        FormRow {
+                            label: "Client ID";
+                            LineEdit { text <=> root.client-id; enabled: !root.signing-in; placeholder-text: "….apps.googleusercontent.com"; }
+                        }
+                        FormRow {
+                            label: "Client secret";
+                            LineEdit { text <=> root.client-secret; enabled: !root.signing-in; input-type: password; }
+                        }
+                        HorizontalLayout {
+                            spacing: 10px;
+                            Button { text: "How to get a client ID"; clicked => { root.open-client-help(); } }
+                            Rectangle { horizontal-stretch: 1; }
+                            if root.signing-in: Button { text: "Cancel"; clicked => { root.cancel-sign-in(); } }
+                            Button { text: "Sign in"; primary: true; enabled: !root.signing-in; clicked => { root.sign-in(); } }
+                        }
+                        if root.sign-in-status != "": Text { text: root.sign-in-status; wrap: word-wrap; color: Palette.foreground; }
+                        if root.signing-in && root.sign-in-link: Button {
+                            text: "Browser didn't open? Open the sign-in page";
+                            clicked => { root.open-sign-in-link(); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if root.signed-in: HorizontalLayout {
+        VerticalLayout {
+            width: 180px;
+            padding: 12px;
+            spacing: 2px;
+            alignment: start;
+            for title[i] in ["Home", "Synced folders", "Activity", "Settings"]: NavItem {
+                text: title;
+                current: root.page == i;
+                clicked => { root.page = i; }
+            }
+        }
+        VerticalLayout {
+            padding: 24px;
+            spacing: 14px;
+            Heading { text: ["Google Drive", "Synced folders", "Activity", "Settings"][root.page]; }
+
+            if root.page == 0: VerticalLayout {
+                vertical-stretch: 1;
+                spacing: 14px;
+                alignment: start;
+                Card {
+                    HorizontalLayout {
+                        spacing: 10px;
+                        VerticalLayout { alignment: center; Dot { tone: root.tone; } }
+                        Bold { text: root.status-title; font-size: 16px; horizontal-stretch: 1; }
+                    }
+                    Dim { text: root.status-detail; }
+                    HorizontalLayout {
+                        spacing: 10px;
+                        alignment: start;
+                        Button { text: "Open folder"; enabled: root.mounted; clicked => { root.open-folder(); } }
+                        Button { text: "Open drive.google.com"; clicked => { root.open-web(); } }
+                        if root.can-retry: Button { text: "Try again"; clicked => { root.retry(); } }
+                    }
+                }
+                Card {
+                    Bold { text: "Storage"; }
+                    if root.storage-fraction >= 0: ProgressIndicator { progress: root.storage-fraction; }
+                    Dim { text: root.storage-text; }
+                }
+                Card {
+                    Bold { text: "Transfers"; }
+                    Dim { text: root.transfers-text; }
+                }
+            }
+
+            if root.page == 1: VerticalLayout {
+                spacing: 14px;
+                Dim { text: "Folders kept on this computer and in Drive at the same time, so they also work offline."; }
+                HorizontalLayout {
+                    spacing: 10px;
+                    alignment: start;
+                    Button { text: "Add folder…"; clicked => { root.add-folder(); } }
+                    Button { text: "Sync now"; enabled: root.folders.length > 0; clicked => { root.sync-now(); } }
+                    Button { text: root.sync-paused ? "Resume" : "Pause"; clicked => { root.toggle-pause(); } }
+                }
+                ScrollView {
+                    vertical-stretch: 1;
+                    VerticalLayout {
+                        alignment: start;
+                        spacing: 10px;
+                        for row in root.folders: Card {
+                            HorizontalLayout {
+                                spacing: 10px;
+                                VerticalLayout { alignment: center; Dot { tone: row.tone; } }
+                                Bold { text: row.title; horizontal-stretch: 1; wrap: word-wrap; vertical-alignment: center; }
+                                Button { text: "Remove…"; clicked => { root.remove-folder(row.id); } }
+                            }
+                            Dim { text: row.detail; }
+                            if row.keep-label != "": HorizontalLayout {
+                                spacing: 10px;
+                                alignment: start;
+                                Button { text: row.keep-label; clicked => { root.folder-keep(row.id); } }
+                                if row.delete-label != "": Button { text: row.delete-label; clicked => { root.folder-delete(row.id); } }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if root.page == 2: VerticalLayout {
+                spacing: 14px;
+                if root.activity.length == 0: Dim { text: "Uploads, downloads and synced files show up here."; }
+                ListView {
+                    vertical-stretch: 1;
+                    for line in root.activity: Text {
+                        height: 26px;
+                        text: line;
+                        overflow: elide;
+                        vertical-alignment: center;
+                        color: Palette.foreground;
+                    }
+                }
+            }
+
+            if root.page == 3: ScrollView {
+                vertical-stretch: 1;
+                VerticalLayout {
+                    alignment: start;
+                    spacing: 14px;
+                    Card {
+                        Bold { text: "Account"; }
+                        HorizontalLayout {
+                            spacing: 10px;
+                            Text { text: root.account-label; horizontal-stretch: 1; vertical-alignment: center; overflow: elide; color: Palette.foreground; }
+                            Button { text: "Sign in again"; clicked => { root.sign-in-again(); } }
+                            Button { text: "Disconnect account…"; clicked => { root.disconnect-account(); } }
+                        }
+                    }
+                    Card {
+                        Bold { text: "Drive folder"; }
+                        FormRow {
+                            label: "Location";
+                            Text { text: root.mountpoint; horizontal-stretch: 1; vertical-alignment: center; overflow: elide; color: Palette.foreground; }
+                            Button { text: "Change…"; clicked => { root.choose-mountpoint(); } }
+                        }
+                        FormRow {
+                            label: "Local cache limit (GB)";
+                            SpinBox { minimum: 1; maximum: 2000; value <=> root.cache-gb; edited => { root.mount-dirty = true; } }
+                        }
+                        CheckBox { text: "Show “Shared with me”"; checked <=> root.show-shared; toggled => { root.mount-dirty = true; } }
+                        CheckBox { text: "Show shared drives"; checked <=> root.show-drives; toggled => { root.mount-dirty = true; } }
+                        CheckBox { text: "Show thumbnails without downloading files"; checked <=> root.thumbnails; toggled => { root.mount-dirty = true; } }
+                        Dim { text: "Fetches Google's small previews of photos, videos and PDFs in folders you open. Dolphin shows them for videos only up to the size limit for remote files in its preview settings."; }
+                        HorizontalLayout {
+                            alignment: start;
+                            Button { text: "Apply and reconnect"; enabled: root.mount-dirty; clicked => { root.apply-mount(); } }
+                        }
+                    }
+                    Card {
+                        Bold { text: "Computers"; }
+                        Dim { text: "Show a computer from the “Computers” section of Google Drive. Google doesn't let apps list them, so open the computer on drive.google.com and paste the page's address here."; }
+                        for name in root.computers: HorizontalLayout {
+                            spacing: 10px;
+                            Text { text: name; horizontal-stretch: 1; vertical-alignment: center; overflow: elide; color: Palette.foreground; }
+                            Button { text: "Remove…"; enabled: !root.computer-busy; clicked => { root.remove-computer(name); } }
+                        }
+                        FormRow {
+                            label: "Name";
+                            LineEdit { text <=> root.computer-name; enabled: !root.computer-busy; placeholder-text: "My laptop"; }
+                        }
+                        FormRow {
+                            label: "Link";
+                            LineEdit { text <=> root.computer-link; enabled: !root.computer-busy; placeholder-text: "https://drive.google.com/drive/folders/…"; }
+                        }
+                        HorizontalLayout {
+                            alignment: start;
+                            Button { text: "Add computer"; enabled: !root.computer-busy; clicked => { root.add-computer(); } }
+                        }
+                        if root.computer-status != "": Text { text: root.computer-status; wrap: word-wrap; color: Palette.foreground; }
+                        Dim { text: "The computer's top folder is read-only; the folders inside it can be changed."; }
+                    }
+                    Card {
+                        Bold { text: "Transfers"; }
+                        FormRow {
+                            label: "Upload limit (KB/s)";
+                            SpinBox { minimum: 0; maximum: 10000000; step-size: 256; value <=> root.up-limit; edited => { root.limits-changed(); } }
+                        }
+                        FormRow {
+                            label: "Download limit (KB/s)";
+                            SpinBox { minimum: 0; maximum: 10000000; step-size: 256; value <=> root.down-limit; edited => { root.limits-changed(); } }
+                        }
+                        Dim { text: "0 means unlimited."; }
+                        FormRow {
+                            label: "Full sync check every (min)";
+                            SpinBox { minimum: 1; maximum: 1440; value <=> root.interval; edited => { root.interval-changed(); } }
+                        }
+                    }
+                    Card {
+                        Bold { text: "General"; }
+                        CheckBox { text: "Start when I log in"; checked <=> root.autostart; toggled => { root.autostart-changed(); } }
+                        CheckBox { text: "Show notifications"; checked <=> root.notifications; toggled => { root.notifications-changed(); } }
+                    }
+                }
+            }
+        }
+    }
+
+    if root.adding: Modal {
+        dialog-width: 540px;
+        Heading { text: "Add synced folder"; font-size: 18px; }
+        Bold { text: "Folder on this computer"; }
+        HorizontalLayout {
+            spacing: 10px;
+            Text {
+                text: root.add-local == "" ? "None chosen" : root.add-local;
+                horizontal-stretch: 1; vertical-alignment: center; overflow: elide; color: Palette.foreground;
+            }
+            Button { text: "Browse…"; clicked => { root.add-browse(); } }
+        }
+        Bold { text: "Folder in Google Drive"; }
+        if root.add-places.length > 1: ComboBox {
+            model: root.add-places;
+            current-index <=> root.add-place;
+            selected => { root.add-place-changed(); }
+        }
+        HorizontalLayout {
+            spacing: 10px;
+            Text {
+                text: root.add-places[root.add-place] + "/" + root.add-remote;
+                horizontal-stretch: 1; vertical-alignment: center; overflow: elide; color: Palette.foreground;
+            }
+            Button { text: "Up"; enabled: root.add-remote != ""; clicked => { root.add-up(); } }
+        }
+        Rectangle {
+            height: 170px;
+            border-width: 1px;
+            border-color: Palette.border;
+            border-radius: 6px;
+            clip: true;
+            ListView {
+                for name in root.add-children: Rectangle {
+                    height: 28px;
+                    background: area.has-hover ? Palette.control-background : transparent;
+                    HorizontalLayout {
+                        padding-left: 12px;
+                        padding-right: 12px;
+                        Text { text: name + "/"; vertical-alignment: center; overflow: elide; color: Palette.foreground; }
+                    }
+                    area := TouchArea { clicked => { root.add-enter(name); } }
+                }
+            }
+            if root.add-loading || root.add-children.length == 0: Dim {
+                text: root.add-loading ? "Loading…" : "No folders in here";
+            }
+        }
+        LineEdit {
+            placeholder-text: "Optional: create this new folder in the one above";
+            text <=> root.add-new-name;
+            edited => { root.add-changed(); }
+        }
+        Dim { text: "The first sync merges both folders and deletes nothing. After that, changes and deletions are carried over in both directions. Google Docs, Sheets and Slides are skipped."; }
+        if root.add-problem != "": Text { text: root.add-problem; wrap: word-wrap; color: Palette.foreground; }
+        HorizontalLayout {
+            spacing: 10px;
+            alignment: end;
+            Button { text: "Cancel"; clicked => { root.adding = false; } }
+            Button {
+                text: "Start syncing";
+                primary: true;
+                enabled: root.add-local != "" && root.add-problem == "";
+                clicked => { root.add-confirm(); }
+            }
+        }
+    }
+
+    if root.asking: Modal {
+        Heading { text: root.ask-title; font-size: 18px; wrap: word-wrap; }
+        Text { text: root.ask-text; wrap: word-wrap; color: Palette.foreground; }
+        HorizontalLayout {
+            spacing: 10px;
+            alignment: end;
+            Button { text: "Cancel"; clicked => { root.ask-answer(false); } }
+            Button { text: root.ask-yes; clicked => { root.ask-answer(true); } }
+        }
+    }
+}

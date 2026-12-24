@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=GDrive Desktop
+GenericName=Cloud Storage
+Comment=Use Google Drive as a folder (unofficial)
+Exec=@LAUNCHER@
+Icon=gdrive-desktop
+Categories=Network;FileTransfer;
+Keywords=google;drive;cloud;sync;
+StartupWMClass=gdrive-desktop

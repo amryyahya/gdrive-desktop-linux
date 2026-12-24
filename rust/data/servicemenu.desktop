@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Service
+MimeType=all/all;inode/directory;
+Actions=openWeb;copyLink;
+X-KDE-Submenu=Google Drive
+X-KDE-Protocols=file
+X-KDE-MaxNumberOfUrls=1
+
+[Desktop Action openWeb]
+Name=Open on the web
+Icon=internet-web-browser
+Exec=@LAUNCHER@ --open-web %f
+
+[Desktop Action copyLink]
+Name=Copy link
+Icon=edit-copy
+Exec=@LAUNCHER@ --copy-link %f
