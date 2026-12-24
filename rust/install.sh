@@ -1,5 +1,6 @@
 #!/bin/sh
-# Builds and installs for the current user only; no root needed. "./install.sh --uninstall" reverts it.
+# Installs for the current user only; no root needed. Builds the program first, unless it came with this
+# script (as in the download). "./install.sh --uninstall" reverts it.
 # Takes the place of the Python version if that is installed; settings are shared.
 set -eu
 
@@ -18,24 +19,31 @@ if [ "${1:-}" = "--uninstall" ]; then
     exit 0
 fi
 
+program=$here/gdrive-desktop
+tools="rclone fusermount3"
+[ -x "$program" ] || tools="cargo cc $tools"
 missing=
-for tool in cargo cc rclone fusermount3; do
+for tool in $tools; do
     command -v $tool >/dev/null || missing="$missing $tool"
 done
 if [ -n "$missing" ]; then
     echo "Missing:$missing" >&2
-    echo "Fedora:        sudo dnf install cargo gcc rclone fuse3" >&2
-    echo "Debian/Ubuntu: sudo apt install cargo gcc rclone fuse3" >&2
+    packages="rclone fuse3"
+    [ -x "$program" ] || packages="cargo gcc $packages"
+    echo "Fedora:        sudo dnf install $packages" >&2
+    echo "Debian/Ubuntu: sudo apt install $packages" >&2
     exit 1
 fi
 
 cd "$here"
-cargo build --release --locked
-target=${CARGO_TARGET_DIR:-$here/target}
+if [ ! -x "$program" ]; then
+    cargo build --release --locked
+    program=${CARGO_TARGET_DIR:-$here/target}/release/gdrive-desktop
+fi
 
 mkdir -p "$(dirname "$launcher")" "$(dirname "$desktop")" "$(dirname "$icon")" "$(dirname "$menu")"
 # Into place by rename, so that a running copy isn't disturbed.
-cp "$target/release/gdrive-desktop" "$launcher.new"
+cp "$program" "$launcher.new"
 mv "$launcher.new" "$launcher"
 sed "s|@LAUNCHER@|\"$launcher\"|" data/gdrive-desktop.desktop >"$desktop"
 sed "s|@LAUNCHER@|\"$launcher\"|" data/servicemenu.desktop >"$menu"

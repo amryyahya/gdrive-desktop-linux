@@ -1,0 +1,66 @@
+name: Bug report
+description: Something doesn't work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping! **This page is public.** Please remove private file names, email addresses and Drive links from what you paste, and never post your `rclone.conf`: it holds your Google sign-in.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened, and what did you expect?
+      description: If files went missing, please say so first. Copies of local files that a sync removed are in `~/.local/share/gdrive-desktop/backups`, and files deleted from Drive are in Drive's trash.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can it be repeated?
+      placeholder: |
+        1. Open …
+        2. Click …
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: What is it about?
+      options: [Installing, Google sign-in, Drive folder, Synced folders, Thumbnails, Computers, Window or tray icon, Something else]
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: Which version did you install?
+      options: [Rust version from the Releases page, Rust version built from source, Python version]
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Linux distribution and desktop
+      placeholder: Fedora 44, KDE Plasma, Wayland
+    validations:
+      required: true
+  - type: textarea
+    id: versions
+    attributes:
+      label: Versions
+      description: Output of `~/.local/bin/gdrive-desktop --version; rclone version`
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Output of `tail -n 50 ~/.local/state/gdrive-desktop/app.log`. It can contain names of your files, so check it before posting.
+      render: text
+  - type: checkboxes
+    id: private
+    attributes:
+      label: Private information
+      options:
+        - label: I removed private file names, email addresses, links and sign-in details.
+          required: true

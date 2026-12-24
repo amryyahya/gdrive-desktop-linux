@@ -1,0 +1,48 @@
+# Builds the download. Pushing a tag such as v0.2.0 also puts it in a draft release, to be tested and
+# published by hand.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04 # an old one, so that the program also runs on older systems
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check that the tag matches the version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: grep -qx "version = \"${GITHUB_REF_NAME#v}\"" rust/Cargo.toml
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - run: rust/package.sh
+      - name: Unpack and start it
+        run: |
+          mkdir try && tar -C try -xzf rust/dist/*.tar.gz
+          try/*/gdrive-desktop --version
+          ldd try/*/gdrive-desktop
+          objdump -T try/*/gdrive-desktop | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1
+      - uses: actions/upload-artifact@v7
+        with:
+          name: download
+          path: rust/dist/*.tar.gz*
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: download
+      - run: gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "GDrive Desktop ${GITHUB_REF_NAME#v}" --generate-notes *.tar.gz *.sha256
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

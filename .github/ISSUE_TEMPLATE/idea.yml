@@ -1,0 +1,15 @@
+name: Idea or feedback
+description: Suggest something, or say how it works for you
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea or feedback
+      description: What would you like to do that you can't do now? This page is public, so please leave out private details.
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Linux distribution and desktop (optional)
