@@ -4,6 +4,12 @@ An unofficial Google Drive client for Linux, **written in Rust**: a small tray a
 [Slint](https://slint.dev) window that uses [rclone](https://rclone.org) as its engine.
 Not made or endorsed by Google.
 
+![Synced folders, each with its state; one asks what to do after many files were deleted](docs/synced-folders.png)
+
+| Home | Activity |
+|---|---|
+| ![Connection, storage use and transfers](docs/home.png) | ![Recently synced, uploaded and removed files](docs/activity.png) |
+
 - **Drive as a folder** (`~/GoogleDrive`): My Drive, Shared with me, shared drives and Computers. Files
   download when opened and upload after saving. Google Docs, Sheets and Slides appear as links to the web editor.
 - **Synced folders**: two-way sync between local folders and Drive, available offline. Local changes sync
